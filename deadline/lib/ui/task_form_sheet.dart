@@ -61,14 +61,18 @@ class _TaskForm extends StatefulWidget {
 }
 
 class _TaskFormState extends State<_TaskForm> {
-  late final TextEditingController _title =
-      TextEditingController(text: widget.existing?.title ?? '');
-  late final TextEditingController _notes =
-      TextEditingController(text: widget.existing?.notes ?? '');
-  late final TextEditingController _tag =
-      TextEditingController(text: widget.existing?.tag ?? '');
-  late final TextEditingController _categoryController =
-      TextEditingController(text: widget.existing?.category ?? '');
+  late final TextEditingController _title = TextEditingController(
+    text: widget.existing?.title ?? '',
+  );
+  late final TextEditingController _notes = TextEditingController(
+    text: widget.existing?.notes ?? '',
+  );
+  late final TextEditingController _tag = TextEditingController(
+    text: widget.existing?.tag ?? '',
+  );
+  late final TextEditingController _categoryController = TextEditingController(
+    text: widget.existing?.category ?? '',
+  );
   late DateTime _due =
       widget.existing?.dueLocal ?? widget.initialDue ?? _defaultDue();
   late DateTime? _startAt = widget.existing?.startAt;
@@ -85,10 +89,12 @@ class _TaskFormState extends State<_TaskForm> {
     for (final item in widget.existing?.checklist ?? const <ChecklistItem>[])
       _ChecklistRow(item),
   ];
-  late final TextEditingController _assignee =
-      TextEditingController(text: widget.existing?.assignedTo ?? '');
-  late final TextEditingController _commentAuthor =
-      TextEditingController(text: 'Me');
+  late final TextEditingController _assignee = TextEditingController(
+    text: widget.existing?.assignedTo ?? '',
+  );
+  late final TextEditingController _commentAuthor = TextEditingController(
+    text: 'Me',
+  );
   final _commentBody = TextEditingController();
   late final List<TaskComment> _comments = [
     for (final comment in widget.existing?.comments ?? const <TaskComment>[])
@@ -121,35 +127,34 @@ class _TaskFormState extends State<_TaskForm> {
   void _addChecklistRow() => setState(() => _checklist.add(_ChecklistRow()));
 
   void _removeChecklistRow(int index) => setState(() {
-        _checklist[index].dispose();
-        _checklist.removeAt(index);
-      });
+    _checklist[index].dispose();
+    _checklist.removeAt(index);
+  });
 
   void _moveChecklistRow(int index, int delta) => setState(() {
-        final target = index + delta;
-        if (target < 0 || target >= _checklist.length) return;
-        final row = _checklist.removeAt(index);
-        _checklist.insert(target, row);
-      });
+    final target = index + delta;
+    if (target < 0 || target >= _checklist.length) return;
+    final row = _checklist.removeAt(index);
+    _checklist.insert(target, row);
+  });
 
   List<ChecklistItem> _checklistItems() => [
-        for (final row in _checklist)
-          if (row.controller.text.trim().isNotEmpty)
-            ChecklistItem(
-              id: row.id,
-              title: row.controller.text.trim(),
-              done: row.done,
-            ),
-      ];
+    for (final row in _checklist)
+      if (row.controller.text.trim().isNotEmpty)
+        ChecklistItem(
+          id: row.id,
+          title: row.controller.text.trim(),
+          done: row.done,
+        ),
+  ];
 
   void _addComment() {
     final body = _commentBody.text.trim();
     if (body.isEmpty) return;
     setState(() {
-      _comments.add(TaskComment.create(
-        author: _commentAuthor.text,
-        body: body,
-      ));
+      _comments.add(
+        TaskComment.create(author: _commentAuthor.text, body: body),
+      );
       _commentBody.clear();
     });
   }
@@ -207,9 +212,11 @@ class _TaskFormState extends State<_TaskForm> {
           ? await PlatformBridge.capturePhoto()
           : await ScanService.pickImage();
       if (path == null) {
-        _say(source == ScanSource.camera
-            ? 'No photo was taken.'
-            : 'No image was selected.');
+        _say(
+          source == ScanSource.camera
+              ? 'No photo was taken.'
+              : 'No image was selected.',
+        );
         return;
       }
 
@@ -249,9 +256,9 @@ class _TaskFormState extends State<_TaskForm> {
   void _applyAutoScheduleFromTitle() {
     final parsed = NaturalSchedule.parse(_title.text);
     if (parsed == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('No date or time found in the title.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No date or time found in the title.')),
+      );
       return;
     }
     setState(() {
@@ -285,11 +292,14 @@ class _TaskFormState extends State<_TaskForm> {
   Future<void> _pickLocation() async {
     final label = TextEditingController(text: _locationAlert?.label ?? '');
     final lat = TextEditingController(
-        text: _locationAlert?.latitude.toStringAsFixed(5) ?? '');
+      text: _locationAlert?.latitude.toStringAsFixed(5) ?? '',
+    );
     final lon = TextEditingController(
-        text: _locationAlert?.longitude.toStringAsFixed(5) ?? '');
+      text: _locationAlert?.longitude.toStringAsFixed(5) ?? '',
+    );
     final radius = TextEditingController(
-        text: (_locationAlert?.radiusMeters ?? 200).toStringAsFixed(0));
+      text: (_locationAlert?.radiusMeters ?? 200).toStringAsFixed(0),
+    );
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -300,8 +310,9 @@ class _TaskFormState extends State<_TaskForm> {
             children: [
               TextField(
                 controller: label,
-                decoration:
-                    const InputDecoration(hintText: 'Place — e.g. Campus'),
+                decoration: const InputDecoration(
+                  hintText: 'Place — e.g. Campus',
+                ),
                 autofocus: true,
               ),
               const SizedBox(height: 8),
@@ -363,17 +374,19 @@ class _TaskFormState extends State<_TaskForm> {
     final latitude = double.tryParse(lat.text);
     final longitude = double.tryParse(lon.text);
     if (latitude == null || longitude == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Enter a valid latitude and longitude.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid latitude and longitude.')),
+      );
       return;
     }
-    setState(() => _locationAlert = LocationAlert(
-          label: label.text.trim().isEmpty ? 'Saved place' : label.text.trim(),
-          latitude: latitude,
-          longitude: longitude,
-          radiusMeters: double.tryParse(radius.text) ?? 200,
-        ));
+    setState(
+      () => _locationAlert = LocationAlert(
+        label: label.text.trim().isEmpty ? 'Saved place' : label.text.trim(),
+        latitude: latitude,
+        longitude: longitude,
+        radiusMeters: double.tryParse(radius.text) ?? 200,
+      ),
+    );
   }
 
   Future<void> _pickDate() async {
@@ -403,9 +416,9 @@ class _TaskFormState extends State<_TaskForm> {
   }
 
   void _quick(DateTime when) => setState(() {
-        _due = when;
-        _dueTouched = true;
-      });
+    _due = when;
+    _dueTouched = true;
+  });
 
   void _toggleReminder(int minutes) {
     setState(() {
@@ -421,7 +434,8 @@ class _TaskFormState extends State<_TaskForm> {
     var title = _title.text.trim();
     if (title.isEmpty) {
       setState(
-          () => _error = 'Give the task a name so you recognise it later.');
+        () => _error = 'Give the task a name so you recognise it later.',
+      );
       return;
     }
     if (_autoSchedule && widget.existing == null && !_dueTouched) {
@@ -493,8 +507,9 @@ class _TaskFormState extends State<_TaskForm> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final editing = widget.existing != null;
-    final tagSuggestions =
-        widget.existingTags.where((t) => t != _tag.text).toList();
+    final tagSuggestions = widget.existingTags
+        .where((t) => t != _tag.text)
+        .toList();
 
     return Padding(
       padding: EdgeInsets.only(
@@ -522,7 +537,10 @@ class _TaskFormState extends State<_TaskForm> {
             Text(
               editing ? 'Edit task' : 'New task',
               style: TextStyle(
-                  fontSize: 19, fontWeight: FontWeight.w700, color: Ink0.text),
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: Ink0.text,
+              ),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -538,9 +556,13 @@ class _TaskFormState extends State<_TaskForm> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!,
-                  style: const TextStyle(
-                      color: Color(0xFFFF6B6B), fontSize: 12.5)),
+              Text(
+                _error!,
+                style: const TextStyle(
+                  color: Color(0xFFFF6B6B),
+                  fontSize: 12.5,
+                ),
+              ),
             ],
             if (!editing) ...[
               const SizedBox(height: 4),
@@ -606,9 +628,7 @@ class _TaskFormState extends State<_TaskForm> {
             TextField(
               controller: _tag,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                hintText: 'Tag — e.g. ICT3052',
-              ),
+              decoration: const InputDecoration(hintText: 'Tag — e.g. ICT3052'),
               onChanged: (_) => setState(() {}),
             ),
             if (tagSuggestions.isNotEmpty) ...[
@@ -619,21 +639,25 @@ class _TaskFormState extends State<_TaskForm> {
                 children: [
                   for (final t in tagSuggestions)
                     _Quick(
-                        label: t,
-                        onTap: () {
-                          _tag.text = t;
-                          setState(() {});
-                        }),
+                      label: t,
+                      onTap: () {
+                        _tag.text = t;
+                        setState(() {});
+                      },
+                    ),
                 ],
               ),
             ],
             const SizedBox(height: 14),
-            Text('Labels',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Ink0.muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              'Labels',
+              style: TextStyle(
+                fontSize: 12,
+                color: Ink0.muted,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 6),
             LabelEditor(
               labels: _labels,
@@ -655,12 +679,15 @@ class _TaskFormState extends State<_TaskForm> {
             const SizedBox(height: 18),
             Row(
               children: [
-                Text('Checklist',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Ink0.muted,
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.w600)),
+                Text(
+                  'Checklist',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Ink0.muted,
+                    letterSpacing: 1.1,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(width: 8),
                 if (_checklist.isNotEmpty)
                   Text(
@@ -700,8 +727,9 @@ class _TaskFormState extends State<_TaskForm> {
                           child: IconButton(
                             icon: const Icon(Icons.arrow_upward, size: 16),
                             padding: EdgeInsets.zero,
-                            onPressed:
-                                i == 0 ? null : () => _moveChecklistRow(i, -1),
+                            onPressed: i == 0
+                                ? null
+                                : () => _moveChecklistRow(i, -1),
                           ),
                         ),
                         SizedBox(
@@ -731,12 +759,15 @@ class _TaskFormState extends State<_TaskForm> {
               label: const Text('Add step'),
             ),
             const SizedBox(height: 10),
-            Text('Due',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Ink0.muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              'Due',
+              style: TextStyle(
+                fontSize: 12,
+                color: Ink0.muted,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -782,12 +813,15 @@ class _TaskFormState extends State<_TaskForm> {
               ],
             ),
             const SizedBox(height: 14),
-            Text('Start date (optional)',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Ink0.muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              'Start date (optional)',
+              style: TextStyle(
+                fontSize: 12,
+                color: Ink0.muted,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -809,28 +843,34 @@ class _TaskFormState extends State<_TaskForm> {
               ],
             ),
             const SizedBox(height: 14),
-            Text('Location reminder (optional)',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Ink0.muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              'Location reminder (optional)',
+              style: TextStyle(
+                fontSize: 12,
+                color: Ink0.muted,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             _PickerButton(
               icon: Icons.place_outlined,
               label: _locationAlert == null
                   ? 'Alert me when I arrive somewhere'
                   : '${_locationAlert!.label} · '
-                      '${_locationAlert!.radiusMeters.round()} m',
+                        '${_locationAlert!.radiusMeters.round()} m',
               onTap: _pickLocation,
             ),
             const SizedBox(height: 18),
-            Text('Repeats',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Ink0.muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              'Repeats',
+              style: TextStyle(
+                fontSize: 12,
+                color: Ink0.muted,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -845,12 +885,15 @@ class _TaskFormState extends State<_TaskForm> {
               ],
             ),
             const SizedBox(height: 18),
-            Text('Priority',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Ink0.muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              'Priority',
+              style: TextStyle(
+                fontSize: 12,
+                color: Ink0.muted,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -865,12 +908,15 @@ class _TaskFormState extends State<_TaskForm> {
               ],
             ),
             const SizedBox(height: 18),
-            Text('Remind me',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Ink0.muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              'Remind me',
+              style: TextStyle(
+                fontSize: 12,
+                color: Ink0.muted,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -886,12 +932,15 @@ class _TaskFormState extends State<_TaskForm> {
             ),
             if (widget.collaborationEnabled) ...[
               const SizedBox(height: 18),
-              Text('Collaboration',
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: Ink0.muted,
-                      letterSpacing: 1.1,
-                      fontWeight: FontWeight.w600)),
+              Text(
+                'Collaboration',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Ink0.muted,
+                  letterSpacing: 1.1,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 8),
               TextField(
                 controller: _assignee,
@@ -902,24 +951,32 @@ class _TaskFormState extends State<_TaskForm> {
                 ),
               ),
               const SizedBox(height: 14),
-              Text('Discussion',
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: Ink0.muted,
-                      letterSpacing: 1.1,
-                      fontWeight: FontWeight.w600)),
+              Text(
+                'Discussion',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Ink0.muted,
+                  letterSpacing: 1.1,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 8),
               if (_comments.isEmpty)
-                Text('No comments yet. Start the conversation below.',
-                    style: TextStyle(fontSize: 12, color: Ink0.muted)),
+                Text(
+                  'No comments yet. Start the conversation below.',
+                  style: TextStyle(fontSize: 12, color: Ink0.muted),
+                ),
               for (final comment in _comments)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.chat_bubble_outline,
-                          size: 15, color: Ink0.muted),
+                      Icon(
+                        Icons.chat_bubble_outline,
+                        size: 15,
+                        color: Ink0.muted,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -931,9 +988,10 @@ class _TaskFormState extends State<_TaskForm> {
                               style: TextStyle(fontSize: 11, color: Ink0.muted),
                             ),
                             const SizedBox(height: 2),
-                            Text(comment.body,
-                                style:
-                                    TextStyle(fontSize: 13, color: Ink0.text)),
+                            Text(
+                              comment.body,
+                              style: TextStyle(fontSize: 13, color: Ink0.text),
+                            ),
                           ],
                         ),
                       ),
@@ -984,11 +1042,16 @@ class _TaskFormState extends State<_TaskForm> {
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                child: Text(editing ? 'Save changes' : 'Add task',
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w600)),
+                child: Text(
+                  editing ? 'Save changes' : 'Add task',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ],
@@ -1014,9 +1077,9 @@ class _TaskFormState extends State<_TaskForm> {
 /// typing responsive while the id/done pair travels with the saved task.
 class _ChecklistRow {
   _ChecklistRow([ChecklistItem? item])
-      : id = item?.id ?? ChecklistItem.create('').id,
-        done = item?.done ?? false,
-        controller = TextEditingController(text: item?.title ?? '');
+    : id = item?.id ?? ChecklistItem.create('').id,
+      done = item?.done ?? false,
+      controller = TextEditingController(text: item?.title ?? '');
 
   final String id;
   bool done;
@@ -1026,8 +1089,11 @@ class _ChecklistRow {
 }
 
 class _PickerButton extends StatelessWidget {
-  const _PickerButton(
-      {required this.icon, required this.label, required this.onTap});
+  const _PickerButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -1083,8 +1149,10 @@ class _SmartPasteDialogState extends State<_SmartPasteDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: Ink0.surface,
-      title: Text('Paste a message or note',
-          style: TextStyle(fontSize: 17, color: Ink0.text)),
+      title: Text(
+        'Paste a message or note',
+        style: TextStyle(fontSize: 17, color: Ink0.text),
+      ),
       content: SizedBox(
         width: double.maxFinite,
         child: TextField(
@@ -1094,7 +1162,8 @@ class _SmartPasteDialogState extends State<_SmartPasteDialog> {
           minLines: 5,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(
-            hintText: 'e.g. Submit report tomorrow 5pm #ICT3052\n'
+            hintText:
+                'e.g. Submit report tomorrow 5pm #ICT3052\n'
                 '- collect receipts\n- email lecturer',
           ),
         ),
@@ -1104,10 +1173,7 @@ class _SmartPasteDialogState extends State<_SmartPasteDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(
-          onPressed: _extract,
-          child: const Text('Extract'),
-        ),
+        FilledButton(onPressed: _extract, child: const Text('Extract')),
       ],
     );
   }
@@ -1132,8 +1198,11 @@ class _Quick extends StatelessWidget {
 }
 
 class _SelectableChip extends StatelessWidget {
-  const _SelectableChip(
-      {required this.label, required this.selected, required this.onTap});
+  const _SelectableChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
   final String label;
   final bool selected;
   final VoidCallback onTap;

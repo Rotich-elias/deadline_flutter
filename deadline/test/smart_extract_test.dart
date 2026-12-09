@@ -5,9 +5,11 @@ import 'package:deadline/utils/smart_extract.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-TextField _field(WidgetTester tester, String hint) =>
-    tester.widget<TextField>(find.byWidgetPredicate(
-        (w) => w is TextField && w.decoration?.hintText == hint));
+TextField _field(WidgetTester tester, String hint) => tester.widget<TextField>(
+  find.byWidgetPredicate(
+    (w) => w is TextField && w.decoration?.hintText == hint,
+  ),
+);
 
 void main() {
   group('local smart extraction', () {
@@ -34,8 +36,11 @@ void main() {
         now: now,
       );
       expect(draft.title, 'Email lecturer');
-      expect(
-          draft.checklist, ['collect receipts', 'print form', 'upload file']);
+      expect(draft.checklist, [
+        'collect receipts',
+        'print form',
+        'upload file',
+      ]);
       expect(draft.notes, 'Extra note');
       expect(draft.due, DateTime(2026, 11, 17, 17));
     });
@@ -135,17 +140,19 @@ void main() {
 
   group('smart paste UI', () {
     testWidgets('task form offers both paste and scan fill', (tester) async {
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.dark),
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => ElevatedButton(
-              onPressed: () async => showTaskForm(context),
-              child: const Text('Open form'),
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async => showTaskForm(context),
+                child: const Text('Open form'),
+              ),
             ),
           ),
         ),
-      ));
+      );
 
       await tester.tap(find.text('Open form'));
       await tester.pumpAndSettle();
@@ -153,20 +160,23 @@ void main() {
       expect(find.text('Scan page'), findsOneWidget);
     });
 
-    testWidgets('paste fills the editable form and saves a real task',
-        (tester) async {
+    testWidgets('paste fills the editable form and saves a real task', (
+      tester,
+    ) async {
       Task? saved;
-      await tester.pumpWidget(MaterialApp(
-        theme: buildTheme(Brightness.dark),
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => ElevatedButton(
-              onPressed: () async => saved = await showTaskForm(context),
-              child: const Text('Open form'),
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(Brightness.dark),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async => saved = await showTaskForm(context),
+                child: const Text('Open form'),
+              ),
             ),
           ),
         ),
-      ));
+      );
 
       await tester.tap(find.text('Open form'));
       await tester.pumpAndSettle();
@@ -174,9 +184,11 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.byWidgetPredicate((w) =>
-            w is TextField &&
-            (w.decoration?.hintText ?? '').startsWith('e.g. Submit report')),
+        find.byWidgetPredicate(
+          (w) =>
+              w is TextField &&
+              (w.decoration?.hintText ?? '').startsWith('e.g. Submit report'),
+        ),
         'Submit report tomorrow 5pm #ICT3052\n'
         '- collect receipts\n'
         '- email lecturer',
@@ -184,8 +196,10 @@ void main() {
       await tester.tap(find.text('Extract'));
       await tester.pumpAndSettle();
 
-      expect(_field(tester, 'e.g. ICT3052 forensics report').controller?.text,
-          'Submit report');
+      expect(
+        _field(tester, 'e.g. ICT3052 forensics report').controller?.text,
+        'Submit report',
+      );
       expect(_field(tester, 'Tag — e.g. ICT3052').controller?.text, 'ICT3052');
       expect(find.text('0/2'), findsOneWidget);
 
@@ -198,8 +212,10 @@ void main() {
       final result = saved!;
       expect(result.title, 'Submit report');
       expect(result.tag, 'ICT3052');
-      expect(result.checklist.map((i) => i.title),
-          ['collect receipts', 'email lecturer']);
+      expect(result.checklist.map((i) => i.title), [
+        'collect receipts',
+        'email lecturer',
+      ]);
       expect(result.dueLocal.hour, 17);
     });
   });

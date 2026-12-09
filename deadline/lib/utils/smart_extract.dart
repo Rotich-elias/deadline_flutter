@@ -29,7 +29,12 @@ class SmartDraft {
 }
 
 class _When {
-  const _When(this.date, this.cleaned, {this.hasDate = false, this.hasTime = false});
+  const _When(
+    this.date,
+    this.cleaned, {
+    this.hasDate = false,
+    this.hasTime = false,
+  });
 
   final DateTime date;
   final String cleaned;
@@ -39,43 +44,55 @@ class _When {
 
 final _hashTag = RegExp(r'#([\w-]+)');
 final _tagLine = RegExp(r'^(?:tag|label)\s*:\s*(.+)$', caseSensitive: false);
-final _titleField =
-    RegExp(r'^(?:title|task|subject)\s*:\s*(.+)$', caseSensitive: false);
+final _titleField = RegExp(
+  r'^(?:title|task|subject)\s*:\s*(.+)$',
+  caseSensitive: false,
+);
 final _notesField = RegExp(
-    r'^(?:notes?|description|details|remarks?)\s*:\s*(.+)$',
-    caseSensitive: false);
+  r'^(?:notes?|description|details|remarks?)\s*:\s*(.+)$',
+  caseSensitive: false,
+);
 final _dateField = RegExp(
-    r'^(?:due\s+date|due\s+time|due|deadline|date|time|when)\s*:\s*(.+)$',
-    caseSensitive: false);
+  r'^(?:due\s+date|due\s+time|due|deadline|date|time|when)\s*:\s*(.+)$',
+  caseSensitive: false,
+);
 
 // OCR often puts a form label on its own line ("Due date" then the value).
 final _labelOnly = RegExp(
-    r'^(?:task|title|subject|due(?:\s+date|\s+time)?|deadline|date|time|'
-    r'when|notes?|description|details|remarks?|tag|label)\s*:?$',
-    caseSensitive: false);
+  r'^(?:task|title|subject|due(?:\s+date|\s+time)?|deadline|date|time|'
+  r'when|notes?|description|details|remarks?|tag|label)\s*:?$',
+  caseSensitive: false,
+);
 
 // Longest/most specific checklist markers first: "- [ ] task" must not be
 // mistaken for a plain "- " line.
 final _checklistLine = RegExp(
-    r'^\s*(?:[-*]\s+\[[ xX]\]\s+|\[[ xX]\]\s+|[-*•]\s+|\d+[.)]\s+)(.+)$');
+  r'^\s*(?:[-*]\s+\[[ xX]\]\s+|\[[ xX]\]\s+|[-*•]\s+|\d+[.)]\s+)(.+)$',
+);
 
 final _isoDate = RegExp(r'\b(\d{4})-(\d{2})-(\d{2})\b');
 final _slashDate = RegExp(r'\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b');
 final _namedDayMonth = RegExp(
-    r'\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+(\d{4}))?\b',
-    caseSensitive: false);
+  r'\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+(\d{4}))?\b',
+  caseSensitive: false,
+);
 final _monthDay = RegExp(
-    r'\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?\b',
-    caseSensitive: false);
+  r'\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?\b',
+  caseSensitive: false,
+);
 final _relative = RegExp(
-    r'\b(today|tomorrow|tonight|next\s+week|in\s+\d+\s+days?)\b',
-    caseSensitive: false);
+  r'\b(today|tomorrow|tonight|next\s+week|in\s+\d+\s+days?)\b',
+  caseSensitive: false,
+);
 final _ampmTime = RegExp(
-    r'\b(?:at\s+|by\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b',
-    caseSensitive: false);
+  r'\b(?:at\s+|by\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b',
+  caseSensitive: false,
+);
 final _time24 = RegExp(r'\b(\d{1,2}):(\d{2})\b');
-final _leftoverConnective =
-    RegExp(r'\b(?:due|deadline|by|at|on|for)\s*:?\s*$', caseSensitive: false);
+final _leftoverConnective = RegExp(
+  r'\b(?:due|deadline|by|at|on|for)\s*:?\s*$',
+  caseSensitive: false,
+);
 
 const _months = <String, int>{
   'jan': 1,
@@ -98,8 +115,8 @@ int _expandYear(int value, int reference) => value < 100 ? 2000 + value : value;
 
 DateTime? _safeDate(int year, int month, int day) =>
     month >= 1 && month <= 12 && day >= 1 && day <= 31
-        ? DateTime(year, month, day)
-        : null;
+    ? DateTime(year, month, day)
+    : null;
 
 String _remove(String input, RegExpMatch match) =>
     input.replaceRange(match.start, match.end, ' ');
@@ -117,8 +134,11 @@ _When? _findWhen(String line, DateTime now) {
 
   var match = _isoDate.firstMatch(work);
   if (match != null) {
-    date = _safeDate(int.parse(match.group(1)!), int.parse(match.group(2)!),
-        int.parse(match.group(3)!));
+    date = _safeDate(
+      int.parse(match.group(1)!),
+      int.parse(match.group(2)!),
+      int.parse(match.group(3)!),
+    );
     if (date != null) {
       hasExplicitDate = true;
       work = _remove(work, match);
@@ -128,9 +148,11 @@ _When? _findWhen(String line, DateTime now) {
   match ??= _slashDate.firstMatch(work);
   if (match != null && date == null) {
     date = _safeDate(
-      int.parse(match.group(3) == null
-          ? now.year.toString()
-          : _expandYear(int.parse(match.group(3)!), now.year).toString()),
+      int.parse(
+        match.group(3) == null
+            ? now.year.toString()
+            : _expandYear(int.parse(match.group(3)!), now.year).toString(),
+      ),
       int.parse(match.group(2)!),
       int.parse(match.group(1)!),
     );
@@ -174,8 +196,10 @@ _When? _findWhen(String line, DateTime now) {
 
   match = _relative.firstMatch(work);
   if (match != null && date == null) {
-    final phrase =
-        match.group(0)!.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    final phrase = match
+        .group(0)!
+        .toLowerCase()
+        .replaceAll(RegExp(r'\s+'), ' ');
     if (phrase == 'today') {
       date = DateTime(now.year, now.month, now.day);
       defaultHour = 17;
@@ -228,12 +252,7 @@ _When? _findWhen(String line, DateTime now) {
   }
 
   final cleaned = _tidy(work.replaceFirst(_leftoverConnective, ''));
-  return _When(
-    result,
-    cleaned,
-    hasDate: hasExplicitDate,
-    hasTime: foundTime,
-  );
+  return _When(result, cleaned, hasDate: hasExplicitDate, hasTime: foundTime);
 }
 
 /// Parses pasted text into an editable draft. Lines that look like checklist
@@ -307,13 +326,23 @@ SmartDraft extractSmartDraft(String text, {DateTime? now}) {
         // lines, so merge whichever half this line contributes.
         var merged = due!;
         if (when.hasDate && !dueHasDate) {
-          merged = DateTime(when.date.year, when.date.month, when.date.day,
-              merged.hour, merged.minute);
+          merged = DateTime(
+            when.date.year,
+            when.date.month,
+            when.date.day,
+            merged.hour,
+            merged.minute,
+          );
           dueHasDate = true;
         }
         if (when.hasTime && !dueHasTime) {
-          merged = DateTime(merged.year, merged.month, merged.day,
-              when.date.hour, when.date.minute);
+          merged = DateTime(
+            merged.year,
+            merged.month,
+            merged.day,
+            when.date.hour,
+            when.date.minute,
+          );
           dueHasTime = true;
         }
         due = merged;

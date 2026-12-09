@@ -39,7 +39,9 @@ class PlatformBridge {
       return null;
     } on PlatformException catch (e) {
       throw BridgeException(
-          e.code, e.message ?? 'The device could not complete this action.');
+        e.code,
+        e.message ?? 'The device could not complete this action.',
+      );
     }
   }
 
@@ -50,7 +52,9 @@ class PlatformBridge {
       return false;
     } on PlatformException catch (e) {
       throw BridgeException(
-          e.code, e.message ?? 'The device could not complete this action.');
+        e.code,
+        e.message ?? 'The device could not complete this action.',
+      );
     }
   }
 
@@ -87,8 +91,9 @@ class PlatformBridge {
 
   static Future<Map<String, double>?> currentLocation() async {
     try {
-      final raw =
-          await _channel.invokeMapMethod<String, Object>('currentLocation');
+      final raw = await _channel.invokeMapMethod<String, Object>(
+        'currentLocation',
+      );
       if (raw == null) return null;
       final lat = (raw['latitude'] as num?)?.toDouble();
       final lon = (raw['longitude'] as num?)?.toDouble();
@@ -98,7 +103,9 @@ class PlatformBridge {
       return null;
     } on PlatformException catch (e) {
       throw BridgeException(
-          e.code, e.message ?? 'Your location could not be read.');
+        e.code,
+        e.message ?? 'Your location could not be read.',
+      );
     }
   }
 
@@ -108,14 +115,13 @@ class PlatformBridge {
     required double longitude,
     required double radiusMeters,
     required String label,
-  }) =>
-      _bool('addProximityAlert', {
-        'id': id,
-        'latitude': latitude,
-        'longitude': longitude,
-        'radiusMeters': radiusMeters,
-        'label': label,
-      });
+  }) => _bool('addProximityAlert', {
+    'id': id,
+    'latitude': latitude,
+    'longitude': longitude,
+    'radiusMeters': radiusMeters,
+    'label': label,
+  });
 
   static Future<bool> clearProximityAlerts([List<String>? ids]) =>
       _bool('clearProximityAlerts', ids == null ? null : {'ids': ids});
@@ -128,10 +134,7 @@ class PlatformBridge {
     try {
       final raw = await _channel.invokeListMethod<Map<dynamic, dynamic>>(
         'calendarEvents',
-        {
-          'from': from.millisecondsSinceEpoch,
-          'to': to.millisecondsSinceEpoch,
-        },
+        {'from': from.millisecondsSinceEpoch, 'to': to.millisecondsSinceEpoch},
       );
       return [
         for (final item in raw ?? const [])
@@ -141,7 +144,9 @@ class PlatformBridge {
       return const [];
     } on PlatformException catch (e) {
       throw BridgeException(
-          e.code, e.message ?? 'The device calendar could not be read.');
+        e.code,
+        e.message ?? 'The device calendar could not be read.',
+      );
     }
   }
 
@@ -149,12 +154,11 @@ class PlatformBridge {
     required String title,
     required DateTime start,
     int durationMinutes = 60,
-  }) =>
-      _bool('addCalendarEvent', {
-        'title': title,
-        'start': start.millisecondsSinceEpoch,
-        'durationMinutes': durationMinutes,
-      });
+  }) => _bool('addCalendarEvent', {
+    'title': title,
+    'start': start.millisecondsSinceEpoch,
+    'durationMinutes': durationMinutes,
+  });
 
   /// Installed version from Android's package manager, e.g. `1.0.20+21`.
   static Future<String?> appVersion() async {

@@ -75,13 +75,17 @@ class _NoteForm extends StatefulWidget {
 
 class _NoteFormState extends State<_NoteForm> {
   late final TextEditingController _title = TextEditingController(
-      text: widget.existing?.title ?? widget.initialTitle ?? '');
+    text: widget.existing?.title ?? widget.initialTitle ?? '',
+  );
   late final TextEditingController _body = TextEditingController(
-      text: widget.existing?.body ?? widget.initialBody ?? '');
+    text: widget.existing?.body ?? widget.initialBody ?? '',
+  );
   late final TextEditingController _tag = TextEditingController(
-      text: widget.existing?.tag ?? widget.initialTag ?? '');
-  late final TextEditingController _notebook =
-      TextEditingController(text: widget.existing?.notebook ?? '');
+    text: widget.existing?.tag ?? widget.initialTag ?? '',
+  );
+  late final TextEditingController _notebook = TextEditingController(
+    text: widget.existing?.notebook ?? '',
+  );
   late List<String> _labels = [...?widget.existing?.labels];
   String _draftId = const Uuid().v4();
   final _drafts = NoteDraftService();
@@ -149,8 +153,9 @@ class _NoteFormState extends State<_NoteForm> {
       if (picked == null || picked.isEmpty) return;
       final imported = <NoteAttachment>[];
       for (final file in picked) {
-        imported.add(await _attachments.importFile(
-            widget.existing?.id ?? _draftId, file));
+        imported.add(
+          await _attachments.importFile(widget.existing?.id ?? _draftId, file),
+        );
       }
       if (!mounted) {
         await _attachments.deleteAll(imported);
@@ -193,8 +198,9 @@ class _NoteFormState extends State<_NoteForm> {
   }
 
   void _applyBullet() {
-    final caret =
-        _body.selection.baseOffset < 0 ? 0 : _body.selection.baseOffset;
+    final caret = _body.selection.baseOffset < 0
+        ? 0
+        : _body.selection.baseOffset;
     final result = toggleBullet(_body.text, caret);
     _body.value = _body.value.copyWith(
       text: result.text,
@@ -207,7 +213,7 @@ class _NoteFormState extends State<_NoteForm> {
       _body.selection.baseOffset < 0 ? 0 : _body.selection.baseOffset;
 
   ({String prefix, bool checked, String spacing, String text})?
-      get _currentChecklist {
+  get _currentChecklist {
     final bounds = lineBoundsAt(_body.text, _bodyCaret);
     return parseChecklistLine(_body.text.substring(bounds.start, bounds.end));
   }
@@ -234,8 +240,8 @@ class _NoteFormState extends State<_NoteForm> {
     final separator = existing.trim().isEmpty
         ? ''
         : existing.endsWith('\n')
-            ? ''
-            : '\n\n';
+        ? ''
+        : '\n\n';
     final next = '$existing$separator$text';
     _body.value = _body.value.copyWith(
       text: next,
@@ -282,15 +288,17 @@ class _NoteFormState extends State<_NoteForm> {
     // The camera is another app: Android may destroy this activity, and with
     // it the Dart form, before control comes back. Back up the draft and the
     // target path first, and hold off lock-on-background while we are away.
-    await _drafts.save(NoteDraft(
-      title: _title.text,
-      body: _body.text,
-      tag: _tag.text,
-      notebook: _notebook.text,
-      labels: List.unmodifiable(_labels),
-      draftId: _draftId,
-      existingId: widget.existing?.id,
-    ));
+    await _drafts.save(
+      NoteDraft(
+        title: _title.text,
+        body: _body.text,
+        tag: _tag.text,
+        notebook: _notebook.text,
+        labels: List.unmodifiable(_labels),
+        draftId: _draftId,
+        existingId: widget.existing?.id,
+      ),
+    );
     widget.appLock?.beginExternalCapture();
     String? path;
     try {
@@ -327,15 +335,17 @@ class _NoteFormState extends State<_NoteForm> {
       String? path;
       if (fromCamera) {
         // Same activity-death handling as the plain Photo button.
-        await _drafts.save(NoteDraft(
-          title: _title.text,
-          body: _body.text,
-          tag: _tag.text,
-          notebook: _notebook.text,
-          labels: List.unmodifiable(_labels),
-          draftId: _draftId,
-          existingId: widget.existing?.id,
-        ));
+        await _drafts.save(
+          NoteDraft(
+            title: _title.text,
+            body: _body.text,
+            tag: _tag.text,
+            notebook: _notebook.text,
+            labels: List.unmodifiable(_labels),
+            draftId: _draftId,
+            existingId: widget.existing?.id,
+          ),
+        );
         widget.appLock?.beginExternalCapture();
       }
       try {
@@ -445,8 +455,9 @@ class _NoteFormState extends State<_NoteForm> {
           controller: urlController,
           autofocus: true,
           keyboardType: TextInputType.url,
-          decoration:
-              const InputDecoration(hintText: 'https://example.com/article'),
+          decoration: const InputDecoration(
+            hintText: 'https://example.com/article',
+          ),
         ),
         actions: [
           TextButton(
@@ -467,16 +478,15 @@ class _NoteFormState extends State<_NoteForm> {
       return;
     }
     final site = clip.siteName == null ? '' : '\n${clip.siteName}';
-    _appendText(
-      '${clip.title}$site\n${clip.body}\n\nSource: ${clip.url}',
-    );
+    _appendText('${clip.title}$site\n${clip.body}\n\nSource: ${clip.url}');
   }
 
   void _submit() {
     final title = _title.text.trim();
     if (title.isEmpty) {
       setState(
-          () => _error = 'Give the note a title so you recognise it later.');
+        () => _error = 'Give the note a title so you recognise it later.',
+      );
       return;
     }
     final body = _body.text.trim();
@@ -492,8 +502,9 @@ class _NoteFormState extends State<_NoteForm> {
             tag: tag.isEmpty ? null : tag,
             attachments: List.unmodifiable(_files),
             labels: _labels,
-            notebook:
-                _notebook.text.trim().isEmpty ? null : _notebook.text.trim(),
+            notebook: _notebook.text.trim().isEmpty
+                ? null
+                : _notebook.text.trim(),
           )
         : widget.existing!.copyWith(
             title: title,
@@ -511,8 +522,9 @@ class _NoteFormState extends State<_NoteForm> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.existing != null;
-    final tagSuggestions =
-        widget.existingTags.where((t) => t != _tag.text).toList();
+    final tagSuggestions = widget.existingTags
+        .where((t) => t != _tag.text)
+        .toList();
 
     return Padding(
       padding: EdgeInsets.only(
@@ -540,7 +552,10 @@ class _NoteFormState extends State<_NoteForm> {
             Text(
               editing ? 'Edit note' : 'New note',
               style: TextStyle(
-                  fontSize: 19, fontWeight: FontWeight.w700, color: Ink0.text),
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                color: Ink0.text,
+              ),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -554,48 +569,63 @@ class _NoteFormState extends State<_NoteForm> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!,
-                  style: const TextStyle(
-                      color: Color(0xFFFF6B6B), fontSize: 12.5)),
+              Text(
+                _error!,
+                style: const TextStyle(
+                  color: Color(0xFFFF6B6B),
+                  fontSize: 12.5,
+                ),
+              ),
             ],
             const SizedBox(height: 10),
-            Text('Format',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Ink0.muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              'Format',
+              style: TextStyle(
+                fontSize: 12,
+                color: Ink0.muted,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 _FormatButton(
-                    label: 'B',
-                    tooltip: 'Bold',
-                    bold: true,
-                    onTap: () => _applyTag('b')),
+                  label: 'B',
+                  tooltip: 'Bold',
+                  bold: true,
+                  onTap: () => _applyTag('b'),
+                ),
                 _FormatButton(
-                    label: 'I',
-                    tooltip: 'Italic',
-                    italic: true,
-                    onTap: () => _applyTag('i')),
+                  label: 'I',
+                  tooltip: 'Italic',
+                  italic: true,
+                  onTap: () => _applyTag('i'),
+                ),
                 _FormatButton(
-                    label: 'U',
-                    tooltip: 'Underline',
-                    underline: true,
-                    onTap: () => _applyTag('u')),
+                  label: 'U',
+                  tooltip: 'Underline',
+                  underline: true,
+                  onTap: () => _applyTag('u'),
+                ),
                 _FormatButton(
-                    label: 'H',
-                    tooltip: 'Highlight',
-                    onTap: () => _applyTag('m')),
+                  label: 'H',
+                  tooltip: 'Highlight',
+                  onTap: () => _applyTag('m'),
+                ),
                 _FormatButton(
-                    label: '•', tooltip: 'Bullet point', onTap: _applyBullet),
+                  label: '•',
+                  tooltip: 'Bullet point',
+                  onTap: _applyBullet,
+                ),
                 _FormatButton(
-                    label: 'Link',
-                    width: 48,
-                    tooltip: 'Link to a note or [[tasks:deadline]]',
-                    onTap: _insertLink),
+                  label: 'Link',
+                  width: 48,
+                  tooltip: 'Link to a note or [[tasks:deadline]]',
+                  onTap: _insertLink,
+                ),
                 SizedBox(
                   width: 36,
                   height: 34,
@@ -647,18 +677,22 @@ class _NoteFormState extends State<_NoteForm> {
                       side: BorderSide(color: Ink0.line),
                       labelStyle: TextStyle(color: Ink0.text),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20)),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                     ),
                 ],
               ),
             ],
             const SizedBox(height: 16),
-            Text('Labels',
-                style: TextStyle(
-                    fontSize: 12,
-                    color: Ink0.muted,
-                    letterSpacing: 1.1,
-                    fontWeight: FontWeight.w600)),
+            Text(
+              'Labels',
+              style: TextStyle(
+                fontSize: 12,
+                color: Ink0.muted,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: 6),
             LabelEditor(
               labels: _labels,
@@ -705,8 +739,11 @@ class _NoteFormState extends State<_NoteForm> {
                 TextButton.icon(
                   key: const Key('note-voice'),
                   onPressed: _toggleRecording,
-                  icon: Icon(_recording ? Icons.stop_circle : Icons.mic_none,
-                      size: 16, color: _recording ? Colors.red : null),
+                  icon: Icon(
+                    _recording ? Icons.stop_circle : Icons.mic_none,
+                    size: 16,
+                    color: _recording ? Colors.red : null,
+                  ),
                   label: Text(_recording ? 'Stop recording' : 'Voice memo'),
                 ),
                 TextButton.icon(
@@ -720,12 +757,15 @@ class _NoteFormState extends State<_NoteForm> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Text('Attachments',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Ink0.muted,
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.w600)),
+                Text(
+                  'Attachments',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Ink0.muted,
+                    letterSpacing: 1.1,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const Spacer(),
                 TextButton.icon(
                   onPressed: _pickFiles,
@@ -736,20 +776,28 @@ class _NoteFormState extends State<_NoteForm> {
             ),
             if (_files.isEmpty)
               Text(
-                  'Images, PDFs, recordings and documents stay on this device.',
-                  style: TextStyle(fontSize: 12, color: Ink0.muted)),
+                'Images, PDFs, recordings and documents stay on this device.',
+                style: TextStyle(fontSize: 12, color: Ink0.muted),
+              ),
             for (final file in _files)
               ListTile(
                 dense: true,
                 contentPadding: EdgeInsets.zero,
-                leading:
-                    Icon(_fileIcon(file.kind), size: 20, color: Ink0.muted),
-                title: Text(file.fileName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: Ink0.text)),
-                subtitle: Text(file.sizeLabel,
-                    style: TextStyle(fontSize: 11.5, color: Ink0.muted)),
+                leading: Icon(
+                  _fileIcon(file.kind),
+                  size: 20,
+                  color: Ink0.muted,
+                ),
+                title: Text(
+                  file.fileName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: Ink0.text),
+                ),
+                subtitle: Text(
+                  file.sizeLabel,
+                  style: TextStyle(fontSize: 11.5, color: Ink0.muted),
+                ),
                 trailing: IconButton(
                   tooltip: 'Remove attachment',
                   icon: const Icon(Icons.close, size: 18),
@@ -764,11 +812,16 @@ class _NoteFormState extends State<_NoteForm> {
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 15),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
-                child: Text(editing ? 'Save changes' : 'Add note',
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w600)),
+                child: Text(
+                  editing ? 'Save changes' : 'Add note',
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ),
           ],
@@ -779,11 +832,11 @@ class _NoteFormState extends State<_NoteForm> {
 }
 
 IconData _fileIcon(AttachmentKind kind) => switch (kind) {
-      AttachmentKind.image => Icons.image_outlined,
-      AttachmentKind.pdf => Icons.picture_as_pdf_outlined,
-      AttachmentKind.audio => Icons.audiotrack_outlined,
-      AttachmentKind.document => Icons.description_outlined,
-    };
+  AttachmentKind.image => Icons.image_outlined,
+  AttachmentKind.pdf => Icons.picture_as_pdf_outlined,
+  AttachmentKind.audio => Icons.audiotrack_outlined,
+  AttachmentKind.document => Icons.description_outlined,
+};
 
 class _FormatButton extends StatelessWidget {
   const _FormatButton({

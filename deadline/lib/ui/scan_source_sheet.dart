@@ -20,15 +20,19 @@ Future<ScanSource?> showScanSourceSheet(BuildContext context) {
           ListTile(
             leading: Icon(Icons.photo_camera_outlined, color: Ink0.text),
             title: Text('Scan with camera', style: TextStyle(color: Ink0.text)),
-            subtitle: Text('Take a picture of a page or note',
-                style: TextStyle(color: Ink0.muted, fontSize: 12.5)),
+            subtitle: Text(
+              'Take a picture of a page or note',
+              style: TextStyle(color: Ink0.muted, fontSize: 12.5),
+            ),
             onTap: () => Navigator.pop(sheetContext, ScanSource.camera),
           ),
           ListTile(
             leading: Icon(Icons.photo_library_outlined, color: Ink0.text),
             title: Text('Choose a photo', style: TextStyle(color: Ink0.text)),
-            subtitle: Text('Use a picture already on this device',
-                style: TextStyle(color: Ink0.muted, fontSize: 12.5)),
+            subtitle: Text(
+              'Use a picture already on this device',
+              style: TextStyle(color: Ink0.muted, fontSize: 12.5),
+            ),
             onTap: () => Navigator.pop(sheetContext, ScanSource.photo),
           ),
           const SizedBox(height: 8),
