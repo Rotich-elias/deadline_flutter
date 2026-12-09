@@ -115,8 +115,8 @@ int _expandYear(int value, int reference) => value < 100 ? 2000 + value : value;
 
 DateTime? _safeDate(int year, int month, int day) =>
     month >= 1 && month <= 12 && day >= 1 && day <= 31
-    ? DateTime(year, month, day)
-    : null;
+        ? DateTime(year, month, day)
+        : null;
 
 String _remove(String input, RegExpMatch match) =>
     input.replaceRange(match.start, match.end, ' ');
@@ -196,10 +196,8 @@ _When? _findWhen(String line, DateTime now) {
 
   match = _relative.firstMatch(work);
   if (match != null && date == null) {
-    final phrase = match
-        .group(0)!
-        .toLowerCase()
-        .replaceAll(RegExp(r'\s+'), ' ');
+    final phrase =
+        match.group(0)!.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
     if (phrase == 'today') {
       date = DateTime(now.year, now.month, now.day);
       defaultHour = 17;
@@ -324,7 +322,7 @@ SmartDraft extractSmartDraft(String text, {DateTime? now}) {
       } else {
         // Scanned pages often put the date and time on separate labelled
         // lines, so merge whichever half this line contributes.
-        var merged = due!;
+        var merged = due;
         if (when.hasDate && !dueHasDate) {
           merged = DateTime(
             when.date.year,
