@@ -75,12 +75,84 @@ void main() {
       expect(draft.due, DateTime(2026, 11, 20, 17));
     });
 
+    test('scanned field labels fill title, date, time and notes', () {
+      final draft = extractSmartDraft(
+        'Task: Submit assignment\n'
+        'Due: 2026-12-12\n'
+        'Time: 9:30 AM\n'
+        'Notes: bring student card\n'
+        '- print cover sheet',
+        now: now,
+      );
+      expect(draft.title, 'Submit assignment');
+      expect(draft.due, DateTime(2026, 12, 12, 9, 30));
+      expect(draft.notes, 'bring student card');
+      expect(draft.checklist, ['print cover sheet']);
+    });
+
+    test('a time line merges into a date recognised earlier', () {
+      final draft = extractSmartDraft(
+        'Dentist\nDue: 20 Nov 2026\nTime: 2:15 PM',
+        now: now,
+      );
+      expect(draft.title, 'Dentist');
+      expect(draft.due, DateTime(2026, 11, 20, 14, 15));
+    });
+
+    test('a date line merges into a time recognised earlier', () {
+      final draft = extractSmartDraft(
+        'Call bank\nTime: 8am\nDue: 20/11/2026',
+        now: now,
+      );
+      expect(draft.title, 'Call bank');
+      expect(draft.due, DateTime(2026, 11, 20, 8));
+    });
+
+    test('labels on their own line and due date/time fields are handled', () {
+      final draft = extractSmartDraft(
+        'Title\nRead chapter 4\n'
+        'Due date: 2026-12-12\n'
+        'Due time: 9:30 AM\n'
+        'Description\nTake notes',
+        now: now,
+      );
+      expect(draft.title, 'Read chapter 4');
+      expect(draft.due, DateTime(2026, 12, 12, 9, 30));
+      expect(draft.notes, 'Take notes');
+    });
+
+    test('scanned note text splits into a title and body', () {
+      final draft = splitScannedNote('Shopping list\n- milk\n- bread');
+      expect(draft.title, 'Shopping list');
+      expect(draft.body, '- milk\n- bread');
+      expect(splitScannedNote('   ').isEmpty, isTrue);
+    });
+
     test('empty input yields an empty draft', () {
       expect(extractSmartDraft('   \n  ', now: now).isEmpty, isTrue);
     });
   });
 
   group('smart paste UI', () {
+    testWidgets('task form offers both paste and scan fill', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: buildTheme(Brightness.dark),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () async => showTaskForm(context),
+              child: const Text('Open form'),
+            ),
+          ),
+        ),
+      ));
+
+      await tester.tap(find.text('Open form'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paste text to fill this form'), findsOneWidget);
+      expect(find.text('Scan page'), findsOneWidget);
+    });
+
     testWidgets('paste fills the editable form and saves a real task',
         (tester) async {
       Task? saved;

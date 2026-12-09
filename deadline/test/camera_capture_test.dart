@@ -78,6 +78,40 @@ void main() {
           '/cache/captures/photo.jpg');
       expect(calls.single.method, 'takePendingCapture');
     });
+
+    test('scanned text is returned from the OCR bridge', () async {
+      MethodCall? seen;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const MethodChannel('deadline/platform'),
+        (call) async {
+          seen = call;
+          return 'Buy milk\nDue: 2026-12-12';
+        },
+      );
+
+      expect(await PlatformBridge.recognizeText('/cache/page.jpg'),
+          'Buy milk\nDue: 2026-12-12');
+      expect(seen?.method, 'recognizeText');
+      expect(seen?.arguments, '/cache/page.jpg');
+    });
+
+    test('an OCR failure becomes a BridgeException', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+        const MethodChannel('deadline/platform'),
+        (call) async {
+          throw PlatformException(
+              code: 'scan_failed', message: 'No text could be recognised');
+        },
+      );
+
+      expect(
+        PlatformBridge.recognizeText('/cache/page.jpg'),
+        throwsA(isA<BridgeException>()
+            .having((e) => e.message, 'message', 'No text could be recognised')),
+      );
+    });
   });
 
   test('external capture suppression expires with its timeout', () async {

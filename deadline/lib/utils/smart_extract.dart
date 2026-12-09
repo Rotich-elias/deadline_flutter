@@ -29,14 +29,30 @@ class SmartDraft {
 }
 
 class _When {
-  const _When(this.date, this.cleaned);
+  const _When(this.date, this.cleaned, {this.hasDate = false, this.hasTime = false});
 
   final DateTime date;
   final String cleaned;
+  final bool hasDate;
+  final bool hasTime;
 }
 
 final _hashTag = RegExp(r'#([\w-]+)');
 final _tagLine = RegExp(r'^(?:tag|label)\s*:\s*(.+)$', caseSensitive: false);
+final _titleField =
+    RegExp(r'^(?:title|task|subject)\s*:\s*(.+)$', caseSensitive: false);
+final _notesField = RegExp(
+    r'^(?:notes?|description|details|remarks?)\s*:\s*(.+)$',
+    caseSensitive: false);
+final _dateField = RegExp(
+    r'^(?:due\s+date|due\s+time|due|deadline|date|time|when)\s*:\s*(.+)$',
+    caseSensitive: false);
+
+// OCR often puts a form label on its own line ("Due date" then the value).
+final _labelOnly = RegExp(
+    r'^(?:task|title|subject|due(?:\s+date|\s+time)?|deadline|date|time|'
+    r'when|notes?|description|details|remarks?|tag|label)\s*:?$',
+    caseSensitive: false);
 
 // Longest/most specific checklist markers first: "- [ ] task" must not be
 // mistaken for a plain "- " line.
@@ -212,7 +228,12 @@ _When? _findWhen(String line, DateTime now) {
   }
 
   final cleaned = _tidy(work.replaceFirst(_leftoverConnective, ''));
-  return _When(result, cleaned);
+  return _When(
+    result,
+    cleaned,
+    hasDate: hasExplicitDate,
+    hasTime: foundTime,
+  );
 }
 
 /// Parses pasted text into an editable draft. Lines that look like checklist
@@ -230,11 +251,32 @@ SmartDraft extractSmartDraft(String text, {DateTime? now}) {
 
   String? tag;
   DateTime? due;
+  var dueHasDate = false;
+  var dueHasTime = false;
+  String? labeledTitle;
+  final labeledNotes = <String>[];
   final checklist = <String>[];
   final remaining = <String>[];
 
   for (final line in lines) {
     var work = line;
+
+    if (_labelOnly.hasMatch(work)) continue;
+
+    final titleField = _titleField.firstMatch(work);
+    if (titleField != null) {
+      labeledTitle ??= titleField.group(1)!.trim();
+      continue;
+    }
+
+    final notesField = _notesField.firstMatch(work);
+    if (notesField != null) {
+      labeledNotes.add(notesField.group(1)!.trim());
+      continue;
+    }
+
+    final dateField = _dateField.firstMatch(work);
+    if (dateField != null) work = dateField.group(1)!.trim();
 
     final tagLine = _tagLine.firstMatch(work);
     if (tagLine != null) {
@@ -256,7 +298,26 @@ SmartDraft extractSmartDraft(String text, {DateTime? now}) {
 
     final when = _findWhen(work, at);
     if (when != null) {
-      due ??= when.date;
+      if (due == null) {
+        due = when.date;
+        dueHasDate = when.hasDate;
+        dueHasTime = when.hasTime;
+      } else {
+        // Scanned pages often put the date and time on separate labelled
+        // lines, so merge whichever half this line contributes.
+        var merged = due!;
+        if (when.hasDate && !dueHasDate) {
+          merged = DateTime(when.date.year, when.date.month, when.date.day,
+              merged.hour, merged.minute);
+          dueHasDate = true;
+        }
+        if (when.hasTime && !dueHasTime) {
+          merged = DateTime(merged.year, merged.month, merged.day,
+              when.date.hour, when.date.minute);
+          dueHasTime = true;
+        }
+        due = merged;
+      }
       work = when.cleaned;
     }
 
@@ -264,10 +325,15 @@ SmartDraft extractSmartDraft(String text, {DateTime? now}) {
     if (work.isNotEmpty) remaining.add(work);
   }
 
-  final title = remaining.isEmpty
+  final inferredTitle = remaining.isEmpty
       ? (checklist.isEmpty ? '' : checklist.first)
       : remaining.first;
-  final notes = remaining.skip(1).join('\n');
+  final title = labeledTitle ?? inferredTitle;
+  final noteLines = <String>[
+    ...remaining.skip(labeledTitle == null ? 1 : 0),
+    ...labeledNotes,
+  ];
+  final notes = noteLines.join('\n').trim();
 
   return SmartDraft(
     title: title,
@@ -276,4 +342,32 @@ SmartDraft extractSmartDraft(String text, {DateTime? now}) {
     due: due,
     checklist: List.unmodifiable(checklist),
   );
+}
+
+/// A scanned note split into an editable title and body. The first non-empty
+/// OCR line becomes the title; everything else stays verbatim in the body.
+class ScannedNoteDraft {
+  const ScannedNoteDraft({required this.title, this.body});
+
+  final String title;
+  final String? body;
+
+  bool get isEmpty => title.isEmpty && (body == null || body!.isEmpty);
+}
+
+ScannedNoteDraft splitScannedNote(String text, {int maxTitleLength = 80}) {
+  final lines = text
+      .replaceAll('\r\n', '\n')
+      .split('\n')
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .toList();
+  if (lines.isEmpty) return const ScannedNoteDraft(title: '');
+
+  var title = lines.first;
+  if (title.length > maxTitleLength) {
+    title = '${title.substring(0, maxTitleLength).trimRight()}…';
+  }
+  final body = lines.skip(1).join('\n').trim();
+  return ScannedNoteDraft(title: title, body: body.isEmpty ? null : body);
 }

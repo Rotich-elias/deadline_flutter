@@ -1,460 +1,49 @@
-Deadlines&Notes — feature backlog
-Status: [x] shipped · [~] partial · [ ] not started
-Last reviewed: 19 November 2026
-Local/client features are shipped in 1.0.24+25; server-backed and some native
-integrations remain partial (marked [~] below). Dart format, flutter analyze and
-the full 268-test suite are clean. The 1.0.22+23 release APK was installed and
-device-verified on the SM-N9600 with app lock still ON (PIN <PIN> + fingerprint).
-The 18 Nov 2026 work (clickable links / notebook pages / Samsung import fix /
-notification actions) was included in 1.0.22+23 with 248 tests clean.
-Device-verified: 27 notes with clean titles after the Samsung re-share fix, Pages
-grid default with a persisted List toggle, notification "Mark done" completing a
-task and "Snooze 1h" scheduling an alarm exactly one hour later, and FLAG_SECURE
-plus the app-lock gate still active. The user is personally verifying the
-imported note contents, so that item stays partial until they confirm.
-Follow-up shipped in 1.0.23+24 (18 Nov 2026): permission revocation now reports a
-clear UI reason on the camera, microphone, calendar and location bridges
-(including background location for geofences); Samsung title-only exports are
-no longer dropped and the boot-time duplicate purge requires both title and
-body to match. Dart format, analyze and all 264 tests are clean. The user
-personally confirmed Voice memo and Transcribe work on the device, so Multimedia
-Attachments and AI & Smart Extraction are now fully verified.
-Per-note locking without app lock shipped in 1.0.24+25 (19 Nov 2026): a note can
-be locked with its own setup step that creates a PIN but leaves app lock off.
-The PIN is now kept when app lock is turned off, and locked notes stay locked;
-app-wide launch gating and FLAG_SECURE still follow app lock. Four new tests
-cover the PIN lifecycle and the lock-note flow (268 total).
-Device-verified 19 Nov 2026: 1.0.24+25 installed and launched
-(versionName=1.0.24, versionCode=25). App lock OFF throughout: no launch PIN
-gate and no SECURE window flag. With a user-authorized PIN entered only through
-the UI, locking a note showed the "Create a note PIN" step, the note then
-appeared as "Locked note / Tap to unlock" in the list, reopening it prompted for
-the PIN, a wrong PIN was rejected, and the correct PIN opened it. A force-stop
-and cold relaunch kept the note locked (no orphan unlock) and the PIN still
-worked afterwards. The test note was restored to unlocked at the end. The PIN
-itself is never recorded here or in code.
+Deadlines&Notes — open backlog
+Status: [~] partial · [ ] not started
+Last reviewed: 10 December 2026
 
-Suggested build order
-1. Pin/favourite + priority levels (one schema bump)
-2. Checklists & subtasks
-3. Rich text formatting
-4. Multimedia attachments
-5. Templates
-6. Calendar integration
-7. Daily "My Day" view
-8. Collaboration (shared lists, assignment, comments)
-9. AI & smart extraction
+Only unfinished work is listed. Shipped items were cleared from this file on
+10 December 2026; git history keeps the full release notes.
 
 1. Note-Taking & Capture
 
-• [x] Quick & Instant Notes: Jot down thoughts, ideas, or meeting minutes on the fly.
-      Shipped 18 Nov 2026 (1.0.20+21): a dynamic "Quick note" launcher shortcut
-      opens a blank note form. The request is held until the app-lock gate has
-      passed, and it now works both on a cold start and when the app is already
-      running (native pushes a quickNote event to the shared inbox). A new
-      regression test covers the running-app event. Device-verified: shortcut
-      with the app backgrounded showed the biometric/PIN gate, then opened a
-      blank note after PIN <PIN>; the draft was discarded. App lock stayed ON.
-• [x] Rich Text Formatting: Apply bold, italics, underlines, highlights, and bullet points.
-      Shipped 17 Nov 2026 (1.0.9+10): the note editor has B/I/U/highlight and
-      bullet buttons that wrap the selected text in lightweight inline tags
-      (<b>, <i>, <u>, <m>, "- " lines). The reader renders them as selectable
-      styled spans; previews and search use tag-free text. No schema or sync
-      change — existing plain notes render exactly as before. Archive previews
-      use the same tag-free text. 9 regression tests added in
-      test/rich_text_test.dart.
-      Device-verified 17 Nov 2026 (SM-N9600, 1.0.9+10): a test note saved with
-      B/I/U/highlight markup plus a "- " line showed the tag-free preview
-      "Bold italic under mark / • step one", the reader rendered the spans,
-      search found "italic under" but not the literal "<b>". Test note
-      archived and purged. The archive-preview rebuild (SHA-256 1cc31b94…)
-      was superseded by 1.0.15+16, installed and device-verified on 18 Nov
-      2026; the earlier installed 1.0.9+10 build was verified too.
-      Interactive note checklists added 18 Nov 2026 (1.0.18+19): lines written
-      as "- [ ] task" or "- [x] done" (or just "[ ] task") render as tappable
-      checkboxes in the note reader, and the editor's toolbar checkbox turns
-      the current line into a checklist item or ticks it. Ticking saves only
-      that line's marker through the normal note save path, so no schema,
-      sync, backend or dependency change is needed. Card previews and search
-      show ☐/☑ instead of the raw markers. Old handwritten "[  ]" and "[v]"
-      notes stay literal. 7 regression tests added in
-      test/note_checklist_test.dart; flutter analyze clean and all 169 tests
-      pass. Installed 18 Nov 2026 as 1.0.18+19 (SHA-256 0a881f63…) and
-      device-verified (SM-N9600): the toolbar checkbox turned "Buy milk" into
-      "- [ ] Buy milk" then ticked it; a second line became "- [ ] Pay rent";
-      the saved card preview showed ☑/☐; the reader rendered two tappable
-      checkboxes and tapping the second saved both as ticked. Existing "[  ]"
-      and "[v]" notes stayed literal, and the locked note stayed masked. Test
-      note archived and permanently deleted; baseline preserved at 3 open
-      deadlines, 7 saved notes, archive 63 deadlines / 6 notes. App lock was
-      still ON on relaunch (biometric prompt + PIN <PIN> accepted).
-      Word-style Enter continuation added 18 Nov 2026 (1.0.19+20): pressing
-      Enter at the end of a checklist line inserts another unchecked "- [ ] "
-      line; a bullet line inserts another "- " line. Pressing Enter on an
-      empty item removes its marker and exits the list. Splitting a line
-      mid-text keeps the marker on both halves. This is a text-input formatter
-      on the note body, so it works with the soft keyboard too, and plain
-      multi-line pastes are left untouched. 6 more tests in
-      test/note_checklist_test.dart; flutter analyze clean and all 175 tests
-      pass. Installed 18 Nov 2026 as 1.0.19+20 (SHA-256 7d51d5f7…) and
-      device-verified (SM-N9600): Enter after "- [ ] One" produced another
-      "- [ ] " line, typing "Two" + Enter produced a third item, and Enter on
-      the empty item exited the list. A "- alpha" line continued with "- ",
-      plain text stayed plain, and the saved card preview showed ☐ One / ☐ Two
-      / Plain after / • alpha / • beta. Test note archived and permanently
-      deleted; baseline preserved at 3 open deadlines, 7 saved notes, archive
-      63 deadlines / 6 notes, locked note masked, app lock still ON (biometric
-      prompt + PIN <PIN> accepted).
-• [~] Clickable Links & Notebook Pages:
-      Shipped 18 Nov 2026 (1.0.22+23): http(s) addresses in note bodies and task
-      notes, and inline [[wiki]] links in note bodies, are tappable and open
-      through the existing platform bridge / link follower. Notes gained a
-      ruled-paper look in cards and the reader, and the Notes tab now defaults
-      to a two-column Pages grid with a persisted List view toggle — the
-      Samsung Notes-style layout chosen by the user. No new dependency, schema
-      or sync change. Four link-tap regression tests added in
-      test/link_tap_test.dart; dart format, flutter analyze and all 248 tests
-      pass. Installed 18 Nov 2026 and device-verified: Notes opened in the
-      two-column Pages grid, switching to List and back worked, and the Pages
-      choice survived a force-stop/relaunch. Tapping an actual link in a note
-      was not exercised on the phone (covered by tests only), so this item
-      stays partial.
-• [~] Samsung Notes Full Import & Title Repair:
-      Shipped 18 Nov 2026 (1.0.22+23): Samsung Notes text exports are named
-      `<title>_<yymmdd>_<hhmmss>.txt`; the timestamp is now stripped on import
-      and an on-boot repair renames notes imported by older builds. For generic
-      "Notes_…" exports the repair also re-splits the first line out of the
-      body, so re-sharing the same note is recognised as a duplicate. Samsung
-      also appends " (1)", " (2)" … to repeated export file names; that suffix
-      is now stripped before timestamp parsing, and a boot cleanup purges the
-      newer duplicate copy. Tests in test/note_import_test.dart cover the new
-      parsing, repair, copy suffix and duplicate purge. Built with 248 tests
-      clean and installed 18 Nov 2026. Device-verified: a full re-share first
-      created 49 notes with " (1)" titles, then the new build cleaned them back
-      to 27 notes with readable titles (Lapi, Ludo idea, Equity me, …) and no
-      timestamped titles. The first 24-note share produced 22 imported notes;
-      the two skipped notes were not recorded at the time, but the likely cause
-      was title-only exports with an empty body, which the parser dropped before
-      it looked at the file name. That is fixed in 1.0.23+24: a
-      title-only export now keeps the title from its file name, and skipped
-      empty files are counted in the import snackbar instead of vanishing.
-      The boot purge matches on title AND body; a regression test proves two
-      different notes with the same title are both kept. The user is still
-      verifying copied contents personally, so this stays partial.
-• [x] Multimedia Attachments: Embed images, PDFs, audio voice memos, and scanned documents directly into notes.
-      Built 17 Nov 2026 (1.0.10+11): the note editor's "Attach file" button
-      picks existing images, PDFs, audio and documents (multi-select, 50 MB
-      cap) and copies them into the app's own storage. Notes show a file-count
-      badge on their card and a tappable attachment list in the reader; files
-      open with an installed app. Only metadata (name/MIME/kind/size/id) is
-      synced with the note — the bytes stay on this device, so another device
-      shows "Not downloaded on this device". DB v8 stores the metadata as JSON
-      on the note row (like task checklists); Laravel migration and sync
-      validation added. A sync pull keeps local file paths and never lets an
-      older payload with no attachments drop them. 15 regression tests added in
-      test/attachment_test.dart; flutter analyze clean and full suite passing.
-      Its APK (SHA-256 4c9cc62d…) was superseded by 1.0.15+16, which was
-      installed and device-verified on 18 Nov 2026. Per-release install was
-      skipped while the phone was offline.
-      In-app capture added 18 Nov 2026 (1.0.20+21): the note form has "Photo"
-      and "Voice memo" buttons backed by a small Android MethodChannel bridge.
-      New photos go through the system camera; recordings start/stop in app
-      storage, are attached to the note and stay device-local like existing
-      attachments. A "Transcribe" button uses Android's on-device speech
-      recogniser to append a transcript to the note body. No new Flutter
-      dependency; DB/sync stay unchanged (metadata only).
-      Photo fixed 18 Nov 2026 (1.0.21+22): the crash was a revoked CAMERA
-      permission (SecurityException starting Samsung Camera) followed by a
-      "Reply already submitted" fatal exception on the channel result. The
-      bridge now requests CAMERA, writes through a FileProvider URI, persists
-      the target path and the note draft before the hand-off, and replies to
-      the channel exactly once (with a timeout). Lock-on-background is paused
-      only while the capture is in flight; FLAG_SECURE stays on. Device-verified
-      on the SM-N9600 with "Don't keep activities" ON and app lock ON: Photo
-      opened the camera, capture returned without crashing, the draft and photo
-      were restored after the app process was killed mid-capture, and the app
-      lock stayed ON. Voice memo and Transcribe were personally confirmed
-      working on the device by the user on 18 Nov 2026, so every part of this
-      item is now verified. Permission revocation handling was hardened 18 Nov
-      2026 (see the top note): each bridge failure now replies with a reason the
-      UI shows instead of a silent null/false.
-• [x] Web Clipping: Save articles or web pages straight from a browser into your notebook.
-      Shipped 18 Nov 2026 (1.0.20+21): the note form's "Clip URL" button accepts
-      a pasted article URL/title and fills an editable note draft (title, body,
-      source link) using a local parser; nothing is saved until you tap Add
-      note. No network request, API key, dependency or schema change. Unit tests
-      in test/web_clip_test.dart cover normal pages, query strings and malformed
-      input. Device-verified: the Clip URL control is present in the note form.
-• [x] Templates: Use pre-made structures for journals, meeting agendas, or project outlines.
-      Shipped 17 Nov 2026 (1.0.11+12): the Notes menu has "Start from a
-      template" with four built-in structures — journal (dated), meeting
-      agenda, project outline and shopping list. Picking one opens the normal
-      note editor with title/body/tag pre-filled; the user can edit freely and
-      nothing is created until Save. Bodies use the existing "- " bullet
-      markup so template lines render as bullets. No schema, sync or backend
-      change, and no new dependencies. 6 regression tests added in
-      test/template_test.dart; flutter analyze clean and full suite passing
-      (132 tests). Its APK (SHA-256 f95c6e4b…) was superseded by 1.0.15+16,
-      installed and device-verified on 18 Nov 2026.
+• [~] Clickable Links & Notebook Pages
+      Links and the Pages grid shipped in 1.0.22+23. Remaining: tap a real
+      http(s) and [[wiki]] link on a physical device (covered by tests only so
+      far).
 
-2. To-Do List & Task Management
+• [~] Samsung Notes Full Import & Title Repair
+      Import parsing/repair shipped in 1.0.23+24. Remaining: confirm the
+      imported note contents are complete and correct on the device.
 
-• [x] Checklists & Subtasks: Break larger projects down into smaller, manageable action steps.
-      Shipped 17 Nov 2026 (1.0.8+9): each task has an ordered checklist of
-      steps (title + done) edited in the task form with add/remove/reorder and
-      a checkbox. Cards show an "x/y steps" progress bar; item titles join
-      search. Items are synced as part of the task (DB v7 + Laravel JSON
-      column), keep stable ids across devices, and reset to undone when a
-      repeating task spawns its next occurrence. 9 regression tests added.
-      Device-verified 17 Nov 2026 (SM-N9600, 1.0.8+9): a test deadline saved
-      with two steps showed "1/2 steps" on its card, kept both items when
-      reopened, and was found by searching "Email lecturer". Archived and
-      purged; after relaunch + Drive sync the archive stayed at 63 deadlines /
-      6 notes. Final state: 2 open deadlines, 6 saved notes, app lock ON
-      (PIN <PIN>, fingerprint).
-• [x] Natural Language Parsing: Type a task with a date (e.g., "Finish report Friday 5pm") to auto-schedule it.
-      Shipped 18 Nov 2026 (1.0.20+21): the task form parses the title locally
-      (relative/ISO/named dates, times and "tasks:" links) and offers "Apply
-      now"; saving also auto-schedules when the checkbox is on. The parser is
-      pure Dart with no network/API key and is covered by
-      test/nlp_schedule_test.dart. Date/time pickers remain available.
-      Device-verified: "ZZSmartTest Friday 5pm" applied to Fri 20 Nov 2026,
-      5:00 PM and the title became "ZZSmartTest".
-• [x] Priority Levels & Labels: Tag tasks by urgency, context, or category (e.g., High, Medium, Low or @work, @home).
-      Shipped 17 Nov 2026 (1.0.6+7): a None/Low/Medium/High priority can be
-      set in the task form and shows on the card. It is synced data and is the
-      tie-breaker inside each urgency bucket. Multiple labels were added
-      18 Nov 2026 (1.0.20+21) alongside the original free-form tag; the tag
-      remains for existing filters and search.
-• [x] Recurring Tasks: Set habits or chores to repeat daily, weekly, or monthly.
-      Daily/weekly/monthly, with month-end clamping; completing one spawns the
-      next occurrence.
-• [x] Kanban & List Views: Switch between standard lists, calendar layouts, or visual board columns.
-      Shipped 18 Nov 2026 (1.0.20+21): the deadlines list has a Board/list
-      toggle. Board columns are real synced categories (not a local-only view),
-      cards can be dragged between columns, and "UNCATEGORISED" collects tasks
-      with no category. The month calendar remains a third layout. Widget tests
-      cover the board view. Device-verified: Board view showed the
-      UNCATEGORISED column and the test card; List view restored the urgency
-      groups.
+• [~] Scan to Task / Note (camera & photos)
+      On-device ML Kit OCR, scan-source picker and field extraction shipped
+      (Android). Remaining: verify camera/gallery OCR end-to-end on a physical
+      Android device and tune the parser for real page layouts.
 
 3. Deadlines, Calendars & Reminders
 
-• [x] Due Dates & Start Dates: Assign strict deadlines and scheduled windows to individual tasks.
-      Shipped 18 Nov 2026 (1.0.20+21): an optional start date on each task is
-      stored as a backward-compatible DB v10 field and carried in sync JSON.
-      The task form has a "Start date (optional)" picker with a clear action;
-      old rows read as no start date. Device-verified: set Thu 19 Nov 2026 as
-      the start of a task due Fri 20 Nov and the form retained both dates.
-• [~] Calendar Integration: Sync tasks and deadlines with external calendars (like Google Calendar, Outlook, or Apple Calendar).
-      Built 17 Nov 2026 (1.0.12+13): a third Calendar tab shows a Monday-first
-      month grid with a coloured urgency dot and count on each day, plus an
-      agenda for the selected day. Tapping an agenda row edits that deadline;
-      "Deadline here" opens the task form with that day pre-filled. Everything
-      comes from the local task store and uses local dates — no permissions,
-      new dependencies, backend or sync/schema changes. Two-way device calendar
-      sync added 18 Nov 2026 (1.0.20+21): the Calendar page's "Device calendar
-      sync" menu exports deadlines to the phone's calendar and imports events
-      for the visible month through an Android CalendarContract bridge.
-      Permission denials are explained instead of crashing. 6 regression tests
-      in test/calendar_test.dart; flutter analyze clean and all 226 tests pass
-      in 1.0.20+21.
-      Its APK (SHA-256 87e63fae…) was superseded by 1.0.15+16, installed and
-      device-verified on 18 Nov 2026 (month grid and selected-day agenda
-      checked on the phone). The Android CalendarContract two-way sync bridge
-      and its permission handling are native and were not exercised end-to-end
-      on the device, so this item stays partial.
-      Fixed 18 Nov 2026 (1.0.16+17): the grid height now
-      follows the screen instead of a fixed 320px, so all six weeks (42 cells)
-      stay visible; the final December row was confirmed on the phone. Follow-up
-      18 Nov 2026 (1.0.17+18): the event dot grew from 6px to 12px and a size
-      regression test was added; the APK (SHA-256 1d57c065…) was installed and
-      the booked day still shows its event cue. flutter analyze clean and all
-      162 tests pass.
-• [~] Reminders & Push Notifications: Receive time-based or location-based alerts so you never miss a cutoff.
-      Time-based heads-up reminders with the phone's notification tone, custom
-      presets, reboot restore and a daily digest. Location-based alerts added
-      18 Nov 2026 (1.0.20+21): a task can carry a named place, lat/long and
-      radius; Android geofence/proximity permissions are requested on demand
-      and alerts are rebuilt after reboot from the task store. Only the save
-      path ("ZZTestPlace · 200 m" on a test task, then purged) was device-
-      verified; an actual proximity alert firing was not, so this item stays
-      partial.
-      Notification action buttons fixed 18 Nov 2026 (1.0.22+23): the popup's
-      "Mark done" and "Snooze 1h" presses were silently dropped because the
-      plugin's ActionBroadcastReceiver was missing from AndroidManifest.xml.
-      The receiver is now declared, test alerts carry an open task's id as
-      their payload so the buttons do something real, and the action handler
-      initialises the plugin/timezone before cancelling or snoozing. A manifest
-      regression test was added in test/notification_actions_test.dart.
-      Device-verified 18 Nov 2026 (SM-N9600, 248 tests clean): logcat showed
-      only Android's notification_action_clicked before the fix and no app
-      activity; after it, "Mark done" reduced open deadlines 2→1 and "Snooze
-      1h" scheduled a new alarm at exactly +60 minutes, with the notification
-      dismissed in both cases. App lock and FLAG_SECURE stayed ON.
-• [x] Daily Planners / "My Day" Views: Filter down a massive list into a realistic daily focus list.
-      Shipped 17 Nov 2026 (1.0.13+14): a fourth My Day tab groups open work
-      into Overdue, Today and Pinned (later) sections, with no duplicates — a
-      pinned overdue task stays under Overdue with a pin icon. Rows show the
-      due time, countdown and tag; a checkbox completes work in place and the
-      title opens the normal task editor. "Add for today" pre-fills 9 am on the
-      current day. Reads the existing task store, so no schema, sync or backend
-      change. 6 regression tests added in test/my_day_test.dart; flutter analyze
-      clean and all 144 tests pass. Its APK (SHA-256 7d266cc6…) was superseded
-      by 1.0.15+16, installed and device-verified on 18 Nov 2026 (four tabs,
-      My Day grouping checked).
+• [~] Calendar Integration
+      Month grid/agenda shipped; Android CalendarContract two-way sync is
+      native and untested end-to-end. Remaining: exercise export/import and
+      the permission allow/deny paths on a physical device.
 
-4. Organization & Search
-
-• [x] Categories, Notebooks, & Tags: Group related notes and tasks into dedicated spaces or projects.
-      Shipped 18 Nov 2026 (1.0.20+21): notes have free-form notebook and
-      multiple labels; tasks have a category/project and multiple labels. All
-      are editable in the forms, shown on cards/readers, filterable from the
-      lists, and stored as backward-compatible DB v10 fields carried in sync
-      JSON. Kanban columns are these real synced categories. Device-verified:
-      a note with label ZZLabel showed the filter chip and label on its reader;
-      the test note was purged.
-• [x] Bi-directional Linking: Connect related notes and tasks to each other.
-      Shipped 18 Nov 2026 (1.0.20+21): wiki-style [[Exact Note Title]] and
-      [[tasks:Task Title]] links work in note bodies and task notes. A local
-      LinkParser/BacklinkIndex finds outgoing links and backlinks; the note
-      reader lists both and follows them, with a lock check before opening a
-      linked locked note. Markers are stripped from previews/search. No network
-      or schema change; tests in test/linking_test.dart. Device-verified: a
-      note containing [[tasks:ZZSmokeTask]] listed the task under "LINKS FROM
-      THIS NOTE" and tapping it opened the task form.
-• [x] Powerful Search Tools: Instant keyword or tag lookup across all your text, checklists, and attachments.
-      Shipped 17 Nov 2026: case-insensitive search in both tabs across task
-      title/notes/tag and note title/body/tag, combinable with the tag filter.
-      Checklist item titles and attachment filenames now join the search.
-• [x] Pinning & Favoriting: Keep critical notes or urgent daily tasks locked to the top of your screen.
-      Shipped 17 Nov 2026 (1.0.6+7): a pin toggle on task and note cards/notes
-      view moves them to a Pinned group at the top (tasks) or the top of the
-      notes list. Pin is ordinary synced data. Tasks and notes get their own
-      gold border + pin indicator; DB schema bumped to v6 with a Laravel
-      migration for the new columns.
-      Device-verified 17 Nov 2026 (SM-N9600, 1.0.6+7): task pin created a
-      PINNED group and moved the card to the top with an Unpin control; note
-      pin moved a bottom note to the top of the list, and unpin restored it.
-      Priority High chip set on a test task showed a HIGH flag badge; test
-      task archived and purged. State restored to 2 open deadlines, 6 saved
-      notes, archive 63 deadlines / 6 notes; app lock still ON (PIN <PIN>,
-      fingerprint). Note: pin/unpin refreshed updated_at on two notes, so
-      their relative display order shifted slightly; no content was lost.
-      Fixed 17 Nov 2026 (1.0.7+8): "Delete forever" could be undone by the next
-      sync — purged rows were hard-deleted locally, then the Drive/server
-      tombstone was pulled back as a recoverable ARCHIVED row (remote payloads
-      carry no permanent-delete marker). Purged rows now stay locally as hidden
-      tombstones, so later pulls find them and leave them alone. Regression
-      tests added in test/purge_sync_test.dart.
-      Device-verified 17 Nov 2026 (SM-N9600, 1.0.7+8): re-purged ZZPriorityTest
-      from the archive (63), backgrounded and relaunched the app to trigger
-      Drive sync, unlocked with PIN <PIN>, and confirmed the task stayed gone —
-      archive still 63 deadlines / 6 notes, 2 open deadlines, 6 saved notes.
+• [~] Reminders & Push Notifications
+      Time-based reminders and notification actions verified. Remaining:
+      confirm an actual location/proximity alert fires (only the save path was
+      verified).
 
 5. Collaboration & Sync
 
-• [~] Cross-Device Sync: Seamlessly sync data across mobile, tablet, desktop, and web apps (via cloud services like iCloud or proprietary sync).
-      Optional Google Drive appData folder or a self-hosted Laravel server;
-      newest-updated-wins merge, tombstones and ETag-safe uploads. The Laravel
-      server backend is supplied as undeployed copy-in snippets and was not
-      exercised against a live server, so this item stays partial.
-• [~] Shared Projects & Task Assignment: Collaborate with team members, family, or study groups by sharing lists and delegating tasks.
-      First slice shipped 17 Nov 2026 (1.0.14+15): a free-text assignee (email
-      or name) on each deadline, saved in the task row and carried by the normal
-      Laravel sync payload. Controls appear only when server sync is configured;
-      offline and Drive users see no change. DB v9 plus an undeployed Laravel
-      migration. 9 regression tests added in test/collaboration_test.dart.
-      Server-backed lists added 18 Nov 2026 (1.0.20+21): the Deadlines ⋮ menu
-      has "Shared lists" (only when server sync is configured) to create lists,
-      invite by email, accept an invitation token, look up an exact email, show
-      members/invitations/attached deadlines, and attach or detach existing
-      tasks. Lists live on the server and the client reuses the sync bearer
-      token. Account lookup is exact-match only, behind auth:sanctum + throttle,
-      and returns only id/name/email. Copy-in Laravel snippets (migration,
-      models, SharedListController, AccountLookupController, routes) are in
-      deadline/backend and remain undeployed: the controller scopes lists to
-      the owner or an accepted invite for the caller's email, mutations require
-      ownership, and attaching a task requires that it belongs to the caller.
-      No new Flutter dependency. The Laravel controller/routes remain undeployed
-      and no live server was available, so only client gating was device-
-      verified: with no server sync configured the Shared lists entry stayed
-      hidden and existing task controls were unchanged. Item stays partial.
-• [~] Comments & History: Leave feedback, track changes, or view activity logs inside shared items.
-      First slice shipped 17 Nov 2026 (1.0.14+15): a discussion thread on each
-      deadline, stored as JSON on the task row and synced with it. The task form
-      lets you add/remove comments with an author label; the card shows a
-      comment-count pill. Recurring next occurrences carry the assignee but
-      start a fresh thread. Its APK (SHA-256 9eab343b…) was superseded by
-      1.0.15+16, installed and device-verified on 18 Nov 2026. Controls
-      correctly absent because no server sync is configured on the device, so
-      the shared-discussion path was not exercised against a live server.
-      On-device activity history added 18 Nov 2026 (1.0.20+21): ⋮ → Activity
-      log in both Deadlines and Notes shows create/update/complete/reopen/
-      archive events with the item title and local time, grouped by day, capped
-      at 200 entries, with refresh and a confirmed clear action. Writes are
-      fire-and-forget so a SharedPreferences/plugin failure cannot block a note
-      or deadline save. This history is local to the device rather than a server
-      audit feed; the per-deadline comment thread remains the shared
-      discussion. test/activity_log_test.dart covers ordering, limits,
-      persistence, clear, corrupt payloads and JSON round-tripping.
-      Device-verified: Created deadline / Created note / Updated note entries
-      appeared, Clear history emptied the view, and the smoke-test log was
-      cleared before handoff. The local history is complete; the shared server
-      discussion remains unverified, so this item stays partial.
+• [~] Cross-Device Sync
+      Google Drive sync shipped. Remaining: deploy the Laravel backend from
+      deadline/backend and exercise sync against a live server.
 
-6. Security & AI Enhancements
+• [~] Shared Projects & Task Assignment
+      Client UI and copy-in Laravel controllers shipped but undeployed.
+      Remaining: deploy and verify create/invite/accept/attach flows against a
+      live server.
 
-• [x] App & Note Locking: Protect private notes or sensitive checklists with a password, PIN, or biometrics.
-      Shipped 17 Nov 2026: 4-digit app PIN (salted, iterated hash in Keystore-
-      backed secure storage), optional fingerprint unlock, lock-on-background,
-      and FLAG_SECURE so recents and screenshots are blocked. Individual notes
-      can be locked: they are masked in the list and archive, excluded from
-      search results, and stay device-local across sync. Turning app lock off
-      releases every note lock. Changing the PIN, locking now and disabling all
-      live in Deadlines/Notes → ⋮ → App lock.
-      Verified on device 17 Nov 2026 (SM-N9600, 1.0.5+6): PIN setup/confirm,
-      lock-on-background, wrong-PIN rejection, biometric prompt + PIN fallback,
-      Change PIN (old rejected, new accepted), Lock now, per-note lock (masked
-      card, title/body/tag all absent from search, PIN re-open), and turning
-      app lock off clearing note locks. Test note removed and original app-lock
-      state (PIN <PIN> + fingerprint) restored afterwards.
-• [x] AI & Smart Extraction: Automatically transcribe meetings, extract action items from text, or suggest schedule blocks.
-      First slice shipped 17 Nov 2026 (1.0.15+16): a local, on-device paste box
-      in the task form. It recognises relative/ISO/slash/named dates, times,
-      hashtags or "Tag:" lines and checklist markers (-, *, •, [ ], 1.), then
-      pre-fills the editable title, due date, tag, notes and steps. No network,
-      API key, dependency or schema/sync/backend change; nothing is saved until
-      the user taps Save. 8 regression tests added in test/smart_extract_test.dart;
-      flutter analyze clean and all 161 tests pass. Installed 18 Nov 2026 as
-      1.0.15+16 (SHA-256 a623ef9e…) and device-verified: the paste box filled
-      a test draft ("ZZSmartTest tomorrow 5pm" → title + Thu 19 Nov, 5:00 PM),
-      then the draft was discarded without saving. Data baseline preserved:
-      2 open deadlines, 7 saved notes, archive 63 deadlines / 5 notes; locked
-      note still locked, app lock still ON (PIN <PIN> + fingerprint).
-      Meeting transcription added 18 Nov 2026 (1.0.20+21): the note form's
-      "Transcribe" button uses Android's on-device speech recogniser through the
-      platform bridge and appends the recognised text to the note body;
-      permission denials and empty results are explained and nothing is
-      uploaded. Schedule suggestions added 18 Nov 2026 (1.0.20+21): My Day shows
-      "SUGGESTED FOCUS BLOCKS" — free 60-minute slots in 08:00–18:00 over the
-      next three days around existing commitments, weekdays before weekends —
-      and "Plan" opens the normal task form with that time pre-filled. The
-      scheduler is pure Dart in test/schedule_suggestions_test.dart; no calendar
-      permission, network, API key or new dependency. Device-verified: My Day
-      showed Today 8:00/9:00/10:00 AM focus blocks. The user personally confirmed
-      Transcribe works end-to-end on the device on 18 Nov 2026, so every part of
-      this item is now verified.
-
-Already shipped beyond this list
-• Archive with undo and permanent delete
-• Urgency colour scale and one-week pressure gauge
-• Android home-screen widget for the next deadline
-• Samsung Notes share import and "Paste a note"
-• Daily digest notification
-• Light/dark/system appearance
-• Optional sync settings and privacy policy
-• About page with app version and the company website (teto.co.ke); the
-  "Powered by teto technologies" footer is tappable everywhere, including the
-  loading screen, and opens teto.co.ke in the browser. Added 18 Nov 2026 in
-  1.0.21+22 via the existing platform channel (no new dependency).
+• [~] Comments & History
+      Local activity log shipped and verified. Remaining: verify the shared
+      per-deadline comment thread against a live server.

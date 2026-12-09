@@ -80,6 +80,11 @@ class PlatformBridge {
   /// Android's on-device speech recognizer; returns the best transcript.
   static Future<String?> transcribe() => _string('transcribe');
 
+  /// On-device OCR for a scanned image. Returns null when the platform has no
+  /// recognizer (desktop/tests); a real failure is a [BridgeException].
+  static Future<String?> recognizeText(String path) =>
+      _string('recognizeText', path);
+
   static Future<Map<String, double>?> currentLocation() async {
     try {
       final raw =

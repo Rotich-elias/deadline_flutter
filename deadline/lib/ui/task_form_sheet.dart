@@ -3,10 +3,13 @@ import 'package:intl/intl.dart';
 
 import '../models/task.dart';
 import '../models/task_comment.dart';
+import '../services/platform_bridge.dart';
+import '../services/scan_service.dart';
 import '../theme.dart';
 import '../utils/nlp_schedule.dart';
 import '../utils/smart_extract.dart';
 import 'label_editor.dart';
+import 'scan_source_sheet.dart';
 
 /// Returns the saved task, or null if the sheet was dismissed.
 /// Pass [existing] to edit; leave it out to create. [existingTags] powers
@@ -93,6 +96,7 @@ class _TaskFormState extends State<_TaskForm> {
   ];
 
   String? _error;
+  bool _scanning = false;
 
   static DateTime _defaultDue() {
     final now = DateTime.now();
@@ -159,7 +163,12 @@ class _TaskFormState extends State<_TaskForm> {
       builder: (_) => const _SmartPasteDialog(),
     );
     if (draft == null || !mounted || draft.isEmpty) return;
+    _applyDraft(draft);
+  }
 
+  /// Fills the form from a paste or a scan. Every value stays editable and
+  /// nothing is saved until the user taps Add task / Save changes.
+  void _applyDraft(SmartDraft draft) {
     setState(() {
       if (draft.title.isNotEmpty) _title.text = draft.title;
       if (draft.notes != null) _notes.text = draft.notes!;
@@ -179,6 +188,59 @@ class _TaskFormState extends State<_TaskForm> {
         ]);
       _error = null;
     });
+  }
+
+  void _say(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _scanPage() async {
+    final source = await showScanSourceSheet(context);
+    if (source == null || !mounted) return;
+
+    setState(() => _scanning = true);
+    try {
+      final path = source == ScanSource.camera
+          ? await PlatformBridge.capturePhoto()
+          : await ScanService.pickImage();
+      if (path == null) {
+        _say(source == ScanSource.camera
+            ? 'No photo was taken.'
+            : 'No image was selected.');
+        return;
+      }
+
+      final text = await ScanService.recognizeText(path);
+      if (!mounted) return;
+      if (text == null) {
+        _say('Scanning needs the Android app.');
+        return;
+      }
+      final trimmed = text.trim();
+      if (trimmed.isEmpty) {
+        _say('No text was found in that image. Try a clearer photo.');
+        return;
+      }
+
+      final draft = extractSmartDraft(trimmed);
+      if (draft.isEmpty) {
+        _say('No task details were recognised in that image.');
+        return;
+      }
+      _applyDraft(draft);
+      _say('Filled from the scan — check the fields before saving.');
+    } on CameraCaptureException catch (e) {
+      if (mounted) _say(e.message);
+    } on BridgeException catch (e) {
+      if (mounted) _say(e.message);
+    } catch (e) {
+      if (mounted) _say('Could not scan that image: $e');
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
   }
 
   /// Reads a due date (and optional tag/checklist) straight out of the title,
@@ -507,13 +569,28 @@ class _TaskFormState extends State<_TaskForm> {
                 ],
               ),
             ],
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _pasteText,
-                icon: const Icon(Icons.auto_fix_high, size: 16),
-                label: const Text('Paste text to fill this form'),
-              ),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: _pasteText,
+                  icon: const Icon(Icons.auto_fix_high, size: 16),
+                  label: const Text('Paste text to fill this form'),
+                ),
+                TextButton.icon(
+                  key: const Key('task-scan-page'),
+                  onPressed: _scanning ? null : _scanPage,
+                  icon: _scanning
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.document_scanner_outlined, size: 16),
+                  label: Text(_scanning ? 'Scanning…' : 'Scan page'),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             TextField(

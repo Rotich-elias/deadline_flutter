@@ -29,6 +29,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -63,6 +66,9 @@ class MainActivity : FlutterFragmentActivity() {
     private var audioPath: String? = null
     private var quickNoteLaunch = false
     private val proximityIntents = mutableSetOf<PendingIntent>()
+    private val textRecognizer by lazy {
+        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    }
 
     companion object {
         private const val REQ_CAMERA = 701
@@ -138,6 +144,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "startAudioRecording" -> startRecording(result)
                     "stopAudioRecording" -> result.success(stopRecording())
                     "transcribe" -> transcribe(result)
+                    "recognizeText" -> recognizeText(call, result)
                     "currentLocation" -> currentLocation(result)
                     "addProximityAlert" -> addProximityAlert(call, result)
                     "clearProximityAlerts" -> clearProximityAlerts(call, result)
@@ -493,6 +500,34 @@ class MainActivity : FlutterFragmentActivity() {
         }
         pendingTranscriptResult = result
         startActivityForResult(intent, REQ_SPEECH)
+    }
+
+    /** On-device OCR for the "Scan page" action. The image is read from a
+     * file in app/cache storage; nothing is uploaded. */
+    private fun recognizeText(call: MethodCall, result: MethodChannel.Result) {
+        val path = call.arguments as? String
+        if (path.isNullOrBlank()) {
+            fail(result, "scan_missing", "The scanned image is missing.")
+            return
+        }
+        val file = File(path)
+        if (!file.exists()) {
+            fail(result, "scan_missing", "The scanned image could not be found.")
+            return
+        }
+        val image = try {
+            InputImage.fromFilePath(this, Uri.fromFile(file))
+        } catch (e: Exception) {
+            Log.w("DeadlineScan", "Could not read the scanned image", e)
+            fail(result, "scan_read_failed", "The image could not be read.")
+            return
+        }
+        textRecognizer.process(image)
+            .addOnSuccessListener { text -> result.success(text.text) }
+            .addOnFailureListener { e ->
+                Log.w("DeadlineScan", "OCR failed", e)
+                fail(result, "scan_failed", "No text could be recognised in that image.")
+            }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

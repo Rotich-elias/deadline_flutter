@@ -9,11 +9,14 @@ import '../services/app_lock_service.dart';
 import '../services/attachments.dart';
 import '../services/note_draft_service.dart';
 import '../services/platform_bridge.dart';
+import '../services/scan_service.dart';
 import '../theme.dart';
 import '../utils/list_continuation.dart';
 import '../utils/markup.dart';
+import '../utils/smart_extract.dart';
 import '../utils/web_clip.dart';
 import 'label_editor.dart';
+import 'scan_source_sheet.dart';
 
 /// Returns the saved note, or null if the sheet was dismissed.
 /// Pass [existing] to edit; leave it out to create. [existingTags] powers
@@ -91,6 +94,7 @@ class _NoteFormState extends State<_NoteForm> {
   final _listFormatter = ListContinuationFormatter();
   bool _saved = false;
   bool _recording = false;
+  bool _scanning = false;
 
   String? _error;
 
@@ -310,6 +314,85 @@ class _NoteFormState extends State<_NoteForm> {
       return;
     }
     await _importCaptured(path);
+  }
+
+  /// OCR a page into the note's title/body and attach the source image.
+  Future<void> _scanPage() async {
+    final source = await showScanSourceSheet(context);
+    if (source == null || !mounted) return;
+
+    final fromCamera = source == ScanSource.camera;
+    setState(() => _scanning = true);
+    try {
+      String? path;
+      if (fromCamera) {
+        // Same activity-death handling as the plain Photo button.
+        await _drafts.save(NoteDraft(
+          title: _title.text,
+          body: _body.text,
+          tag: _tag.text,
+          notebook: _notebook.text,
+          labels: List.unmodifiable(_labels),
+          draftId: _draftId,
+          existingId: widget.existing?.id,
+        ));
+        widget.appLock?.beginExternalCapture();
+      }
+      try {
+        path = fromCamera
+            ? await PlatformBridge.capturePhoto()
+            : await ScanService.pickImage();
+      } finally {
+        if (fromCamera) {
+          widget.appLock?.endExternalCapture();
+          if (mounted) {
+            unawaited(_drafts.clear());
+            unawaited(PlatformBridge.takePendingCapture());
+          }
+        }
+      }
+
+      if (path == null) {
+        _say(fromCamera ? 'No photo was taken.' : 'No image was selected.');
+        return;
+      }
+
+      final text = await ScanService.recognizeText(path);
+      if (!mounted) return;
+      if (text == null) {
+        _say('Scanning needs the Android app.');
+        return;
+      }
+      final trimmed = text.trim();
+      if (trimmed.isEmpty) {
+        _say('No text was found in that image. Try a clearer photo.');
+        return;
+      }
+
+      _applyScannedNote(trimmed);
+      // Keep the page with the note so it can be re-read or checked later.
+      await _importCaptured(path);
+      _say('Filled from the scan — check the note before saving.');
+    } on CameraCaptureException catch (e) {
+      if (mounted) _say(e.message);
+    } on BridgeException catch (e) {
+      if (mounted) _say(e.message);
+    } catch (e) {
+      if (mounted) _say('Could not scan that image: $e');
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
+  void _applyScannedNote(String text) {
+    final draft = splitScannedNote(text);
+    if (draft.isEmpty) return;
+    final hasTitle = _title.text.trim().isNotEmpty;
+    setState(() {
+      if (!hasTitle) _title.text = draft.title;
+      _error = null;
+    });
+    _appendText(hasTitle ? text : (draft.body ?? ''));
   }
 
   Future<void> _toggleRecording() async {
@@ -606,6 +689,18 @@ class _NoteFormState extends State<_NoteForm> {
                   onPressed: _capturePhoto,
                   icon: const Icon(Icons.photo_camera_outlined, size: 16),
                   label: const Text('Photo'),
+                ),
+                TextButton.icon(
+                  key: const Key('note-scan-page'),
+                  onPressed: _scanning ? null : _scanPage,
+                  icon: _scanning
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.document_scanner_outlined, size: 16),
+                  label: Text(_scanning ? 'Scanning…' : 'Scan'),
                 ),
                 TextButton.icon(
                   key: const Key('note-voice'),
