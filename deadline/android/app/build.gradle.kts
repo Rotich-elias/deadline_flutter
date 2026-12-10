@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -23,10 +22,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -70,14 +65,26 @@ android {
 
     buildTypes {
         release {
-            if (!hasSigningConfig) {
-                throw GradleException(
-                    "Missing android/key.properties: refusing to build a release " +
-                        "signed with the debug key. See PLAY_STORE_DEPLOYMENT.md.",
-                )
+            if (hasSigningConfig) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                val wantsRelease = gradle.startParameter.taskNames.any {
+                    it.contains("release", ignoreCase = true)
+                }
+                if (wantsRelease) {
+                    throw GradleException(
+                        "Missing android/key.properties: refusing to build a release " +
+                            "signed with the debug key. See PLAY_STORE_DEPLOYMENT.md.",
+                    )
+                }
             }
-            signingConfig = signingConfigs.getByName("release")
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
