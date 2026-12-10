@@ -16,11 +16,6 @@ Only unfinished work is listed. Shipped items were cleared from this file on
       Import parsing/repair shipped in 1.0.23+24. Remaining: confirm the
       imported note contents are complete and correct on the device.
 
-• [~] Scan to Task / Note (camera & photos)
-      On-device ML Kit OCR, scan-source picker and field extraction shipped
-      (Android). Remaining: verify camera/gallery OCR end-to-end on a physical
-      Android device and tune the parser for real page layouts.
-
 3. Deadlines, Calendars & Reminders
 
 • [~] Calendar Integration
