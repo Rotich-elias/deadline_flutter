@@ -64,6 +64,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Install debug builds side-by-side with the release app so local
+            // data on the release install is never overwritten.
+            applicationIdSuffix = ".debug"
+        }
         release {
             if (hasSigningConfig) {
                 signingConfig = signingConfigs.getByName("release")
